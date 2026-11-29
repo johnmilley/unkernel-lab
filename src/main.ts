@@ -33,6 +33,12 @@ const lesson = (): Lesson => {
 	const c = course();
 	return c.lessons.find((l) => l.id === saved.lessonByCourse[c.id]) ?? c.lessons[0];
 };
+/** What a course installs, for people: no libraries, and docs as "manual pages". */
+const installs = (c: Course) => {
+	const names = c.packages.filter((p) => !/-dev$|-static$|-libs|-doc$|^mandoc$|^man-pages$|^less$/.test(p));
+	if (c.packages.some((p) => /-doc$|^man-pages$|^mandoc$/.test(p))) names.push("manual pages");
+	return names;
+};
 const doneIn = (tasks: Task[]) => tasks.filter((t) => saved.passed[t.id]).length;
 const courseTasks = (c: Course) => c.lessons.flatMap((l) => l.tasks);
 
@@ -95,6 +101,23 @@ function confirmDialog(title: string, text: string, ok: string): Promise<boolean
 	});
 }
 
+// ---- theme: follows the system unless the student picks one --------------------------------------
+
+const THEME_KEY = "termlab:theme";
+const systemLight = matchMedia("(prefers-color-scheme: light)");
+const isLight = () => (localStorage.getItem(THEME_KEY) ?? (systemLight.matches ? "light" : "dark")) === "light";
+const SUN = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
+const MOON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>`;
+function applyTheme() {
+	const light = isLight();
+	document.documentElement.dataset.theme = light ? "light" : "dark";
+	document.querySelector('meta[name="theme-color"]')?.setAttribute("content", light ? "#f6f6f7" : "#0a0a0a");
+	terms?.setTheme(light);
+	const b = document.getElementById("theme-btn");
+	if (b) { b.innerHTML = light ? MOON : SUN; b.title = light ? "Switch to dark mode" : "Switch to light mode"; }
+}
+systemLight.addEventListener("change", () => { if (!localStorage.getItem(THEME_KEY)) applyTheme(); });
+
 // ---- top bar ------------------------------------------------------------------------------
 
 const topbar = document.getElementById("topbar")!;
@@ -103,7 +126,9 @@ topbar.innerHTML = `
 	<span class="lesson"></span>
 	<span class="spacer"></span>
 	<span class="stat" title="Tasks completed in this course"><span class="meter"><i></i></span><span class="count"></span></span>
+	<button class="tb-btn" id="theme-btn" aria-label="Light or dark mode"></button>
 	<span class="stat" id="status"><span class="dot" data-state="booting"></span><span class="txt">Starting Linux…</span></span>`;
+document.getElementById("theme-btn")!.onclick = () => { localStorage.setItem(THEME_KEY, isLight() ? "dark" : "light"); applyTheme(); };
 function updateTopbar() {
 	const c = course(), l = lesson();
 	topbar.querySelector(".lesson")!.textContent = `${c.title} · ${c.lessons.indexOf(l) + 1}. ${l.title}`;
@@ -131,16 +156,32 @@ const terms = new Terminals();
 const bootStage = h("div", { className: "stage", textContent: "Loading Linux…" });
 const bootEl = h("div", { className: "boot" }, h("div", {}, h("div", { className: "spinner" }), bootStage));
 terms.body.append(bootEl);
+terms.setTheme(isLight());
+applyTheme();
+// On phones: the current task above the terminal, and keys a touch keyboard lacks below it.
+const taskStrip = h("div", { className: "task-strip" });
+const keybar = h("div", { className: "keybar", "aria-label": "Extra keys" });
+const KEYS: Array<[string, string]> = [["Esc", "\x1b"], ["Tab", "\t"], ["Ctrl", ""], ["↑", "\x1b[A"], ["↓", "\x1b[B"], ["←", "\x1b[D"], ["→", "\x1b[C"], ["^C", "\x03"], ["|", "|"], ["~", "~"], ["/", "/"], ["-", "-"], [">", ">"], ["*", "*"]];
+for (const [label, seq] of KEYS) {
+	const b = h("button", { type: "button", textContent: label });
+	// pointerdown + preventDefault: keep focus (and the on-screen keyboard) in the terminal.
+	b.addEventListener("pointerdown", (e) => e.preventDefault());
+	b.onclick = () => { if (label === "Ctrl") terms.setCtrl(!terms.ctrlArmed); else terms.sendKey(seq); terms.focus(); };
+	if (label === "Ctrl") terms.onCtrlChange = (on) => b.classList.toggle("on", on);
+	keybar.append(b);
+}
+const termCol = h("div", { className: "term-col" }, taskStrip, terms.body, keybar);
 const termWin = createWindow({
-	id: "terminal", title: "Terminal", icon: small(ICONS.terminal), body: terms.body, titleContent: terms.strip,
+	id: "terminal", title: "Terminal", icon: small(ICONS.terminal), body: termCol, titleContent: terms.strip,
 	rect: leftCol, onResize: () => terms.fitActive(), onFocus: () => terms.focus(),
 });
 terms.first().term.write("\x1b[2mWelcome to Terminal Lab. This is a real Linux computer running in your browser.\x1b[0m\r\n\x1b[2mFollow the steps in the Lessons window. Type commands here and press Enter.\x1b[0m\r\n\r\n");
 
+const mobile = () => innerWidth <= 760;
 /** Put a tool window over the top of the left column and shrink the terminal under it, the first time it opens. */
 const placed = new Set<string>();
 function showTool(win: Win) {
-	if (!placed.has(win.id) && innerWidth > 760) {
+	if (!placed.has(win.id) && !mobile()) {
 		placed.add(win.id);
 		const l = leftCol(), top = Math.round(l.h * 0.58);
 		Object.assign(win.el.style, { left: `${l.x}px`, top: `${l.y}px`, width: `${l.w}px`, height: `${top - 8}px` });
@@ -176,7 +217,11 @@ const display = new Display();
 const displayWin = createWindow({ id: "display", title: "Display", icon: small(ICONS.display), body: display.body, open: false, rect: leftCol });
 display.onOpen = () => { if (!displayWin.isOpen()) showTool(displayWin); };
 
+// The practice internet: packages.lab is this site's own ./alpine/ mirror. The
+// guest's network and the Browser window share these routes.
+const routes = practiceRoutes((req) => fetch(new URL("." + new URL(req.url).pathname, document.baseURI), { method: req.method }));
 const preview = new Preview();
+preview.routes = routes;
 const browserWin = createWindow({ id: "browser", title: "Browser", icon: small(ICONS.browser), body: preview.body, open: false, rect: leftCol });
 
 // Courses
@@ -190,7 +235,7 @@ function renderCourses() {
 		card.innerHTML = `
 			<span class="course-icon">${ICONS[c.icon] ?? ICONS.terminal}</span>
 			<span class="course-title">${esc(c.title)}</span>
-			<span class="course-meta">${esc(c.level)} · ${c.lessons.length} lessons${c.packages.length ? " · installs " + esc(c.packages.filter((p) => !/-dev$|-static$|-libs/.test(p)).slice(0, 3).join(", ")) : ""}</span>
+			<span class="course-meta">${esc(c.level)} · ${c.lessons.length} lessons${installs(c).length ? " · installs " + esc(installs(c).slice(0, 3).join(", ")) : ""}</span>
 			<span class="course-desc">${esc(c.description)}</span>
 			<span class="course-prog"><span class="meter"><i style="width:${(100 * n) / Math.max(1, all.length)}%"></i></span>${n} / ${all.length}</span>`;
 		card.onclick = () => { coursesWin.hide(); lessonsWin.show(); void openCourse(c.id); };
@@ -362,6 +407,7 @@ function refreshTasks(animate = true) {
 		if (!done) currentSet = true;
 	}
 	const finished = doneIn(l.tasks) === l.tasks.length;
+	updateTaskStrip();
 	completeEl.hidden = !finished;
 	if (finished) {
 		const idx = c.lessons.indexOf(l), last = idx === c.lessons.length - 1;
@@ -376,6 +422,18 @@ function refreshTasks(animate = true) {
 	updateTopbar();
 	renderProgress();
 	renderCourses();
+}
+
+function updateTaskStrip() {
+	const l = lesson(), i = l.tasks.findIndex((t) => !saved.passed[t.id]);
+	const done = i < 0;
+	const btn = h("button", { className: "btn", textContent: "Lesson" });
+	btn.onclick = () => lessonsWin.show();
+	taskStrip.classList.toggle("done", done);
+	taskStrip.replaceChildren(
+		h("span", { className: "ts-num", textContent: done ? "✓" : String(i + 1) }),
+		h("span", { className: "ts-text", innerHTML: done ? `<b>Lesson complete.</b> <small>${esc(l.title)}</small>` : `${esc(l.tasks[i].title)} <small>· task ${i + 1} of ${l.tasks.length}</small>` }),
+		btn);
 }
 
 async function openLesson(id: string) {
@@ -448,7 +506,7 @@ async function installCourse(c: Course) {
 	busy++;
 	const shown = setTimeout(() => {
 		installNote.hidden = false;
-		installNote.innerHTML = `<span class="spinner-sm"></span> Installing what this course needs (${esc(c.packages.filter((p) => !/-dev$|-static$|-libs/.test(p)).join(", "))}). This happens only once…`;
+		installNote.innerHTML = `<span class="spinner-sm"></span> Installing what this course needs (${esc(installs(c).join(", "))}). This happens only once…`;
 	}, 400);
 	try {
 		const r = await vm.exec("sh", ["-c", buildInstallScript(c)], { user: "root" });
@@ -521,8 +579,7 @@ async function boot() {
 	const distro = new URL("distros/alpine.erofs", base).href;
 	const info = await fetch(new URL("distros/alpine.json", base)).then((r) => r.json()).catch(() => ({ image: "alpine-3.24" }));
 	const branch = "v" + (/alpine-(\d+\.\d+)/.exec(info.image)?.[1] ?? "3.24");
-	// The practice internet: packages.lab is this site's own ./alpine/ mirror.
-	const net = fetchRoutes(undefined, practiceRoutes((req) => fetch(new URL("." + new URL(req.url).pathname, base), { method: req.method })));
+	const net = fetchRoutes(undefined, routes);
 	const stages: Record<string, string> = { memory: "Reserving memory…", instantiate: "Loading the kernel…", start: "Booting Linux…" };
 	const start = (diskMode: "persistent" | "snapshot") => createKernel({
 		distro, net,
@@ -573,6 +630,26 @@ async function boot() {
 	await prepareCourse(course());
 	await prepareLesson(lesson());
 	void runChecks();
+}
+
+// Phones: keep the layout inside the visible area when the on-screen keyboard opens.
+const vv = window.visualViewport;
+if (vv) {
+	const app = document.getElementById("app")!;
+	// Tallest the visible area has been at this width: with resizes-content (Android) innerHeight shrinks too.
+	let fullH = 0, lastW = 0;
+	const fitViewport = () => {
+		if (vv.width !== lastW) { lastW = vv.width; fullH = 0; }
+		fullH = Math.max(fullH, vv.height);
+		const kb = vv.height < fullH * 0.78 && matchMedia("(pointer: coarse)").matches;
+		document.body.classList.toggle("kb-open", kb);
+		app.style.height = kb ? `${vv.height}px` : "";
+		app.style.top = kb ? `${vv.offsetTop}px` : "";
+		terms.fitActive();
+	};
+	vv.addEventListener("resize", fitViewport);
+	vv.addEventListener("scroll", fitViewport);
+	fitViewport();
 }
 
 renderLesson();

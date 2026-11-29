@@ -152,5 +152,9 @@ for (const repo of REPOS) {
 	writeFileSync(new URL("APKINDEX.tar.gz", dir), indexBytes[repo]);
 	for (const f of readdirSync(dir)) if (f.endsWith(".apk") && !keep.has(`${repo}/${f}`)) rmSync(new URL(f, dir));
 }
+// The commands the mirror can install (apk's cmd: provides), for the guest's
+// "command not found" handler: it offers to install only these.
+const cmds = new Set(list.flatMap((p) => p.p.filter((x) => x.startsWith("cmd:")).map((x) => x.slice(4).split("=")[0])));
+writeFileSync(new URL("commands.txt", out), [...cmds].sort().join("\n") + "\n");
 writeFileSync(new URL("manifest.json", out), JSON.stringify({ branch, arch: ARCH, packages: [...wanted], files: [...keep].sort() }, null, 1) + "\n");
 console.log(`mirror ready: ${fetched} new, ${list.length - fetched} already there`);

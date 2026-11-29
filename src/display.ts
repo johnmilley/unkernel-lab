@@ -42,7 +42,7 @@ export class Display {
 		const hint = document.createElement("div");
 		hint.className = "display-hint";
 		hint.textContent = "Click the screen, then use your keyboard";
-		this.body.append(this.canvas, this.empty, this.soundBtn, hint);
+		this.body.append(this.canvas, this.empty, this.soundBtn, hint, this.touchKeys());
 
 		// Keys go to the guest program while this window has focus and a program reads the keyboard.
 		const key = (down: boolean) => (e: KeyboardEvent) => {
@@ -59,6 +59,46 @@ export class Display {
 		this.body.addEventListener("pointerdown", () => { this.body.focus(); this.audio.resume(); });
 		// Any click or key on the page may start sound (browsers need a gesture first).
 		for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => this.audio.resume(), { capture: true });
+	}
+
+	/** Press or release a key on the guest's keyboard (if a program reads it). */
+	private press(code: number, down: boolean) {
+		const evdev = this.vm?.evdev;
+		if (!evdev?.keyboardOpen) return;
+		evdev.key(code, down);
+		if (down) this.events.add("key");
+	}
+
+	/** On-screen keys for touch screens (shown by CSS on coarse pointers). */
+	private touchKeys(): HTMLElement {
+		const pad = document.createElement("div");
+		pad.className = "dpad";
+		const keys: Array<[string, string]> = [["Esc", "Escape"], ["←", "ArrowLeft"], ["↑", "ArrowUp"], ["↓", "ArrowDown"], ["→", "ArrowRight"], ["Space", "Space"], ["Enter", "Enter"]];
+		for (const [label, dom] of keys) {
+			const b = Object.assign(document.createElement("button"), { type: "button", textContent: label });
+			const code = domCodeToLinux(dom)!;
+			b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); this.press(code, true); });
+			for (const ev of ["pointerup", "pointercancel"]) b.addEventListener(ev, () => this.press(code, false));
+			pad.append(b);
+		}
+		// Letters and digits: a hidden input brings up the phone's keyboard; each character becomes a key press.
+		const input = Object.assign(document.createElement("input"), { type: "text", autocapitalize: "off", ariaLabel: "Type keys" });
+		input.setAttribute("autocomplete", "off");
+		const kb = Object.assign(document.createElement("button"), { type: "button", textContent: "⌨ abc" });
+		kb.addEventListener("pointerdown", (e) => { e.preventDefault(); input.focus(); });
+		input.addEventListener("input", () => {
+			for (const ch of input.value) {
+				const dom = /[a-z]/i.test(ch) ? "Key" + ch.toUpperCase() : /\d/.test(ch) ? "Digit" + ch : ch === " " ? "Space" : "";
+				const code = dom && domCodeToLinux(dom);
+				if (!code) continue;
+				this.press(code, true);
+				setTimeout(() => this.press(code, false), 60);
+			}
+			input.value = "";
+		});
+		pad.append(kb, input);
+		pad.addEventListener("pointerdown", (e) => e.stopPropagation());
+		return pad;
 	}
 
 	/** createKernel options for the screen, input and sound. */

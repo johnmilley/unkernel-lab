@@ -74,7 +74,7 @@ export function parseLesson(id: string, src: string): Lesson {
 	if (fm) {
 		for (const line of fm[1].split("\n")) {
 			const m = /^(\w+):\s*(.*)$/.exec(line);
-			if (m && m[1] === "title") title = m[2].trim();
+			if (m && m[1] === "title") title = m[2].trim().replace(/^"(.*)"$/, "$1");
 		}
 		src = src.slice(fm[0].length);
 	}

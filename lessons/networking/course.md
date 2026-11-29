@@ -6,4 +6,4 @@ icon: network
 packages: curl jq socat python3
 features: net preview
 ---
-How computers talk: addresses and ports, HTTP by hand, calling web APIs with curl, and running your own web server, all in a safe practice network.
+How computers talk: addresses and ports, HTTP by hand, calling web APIs with curl, running your own web server and API, and watching connections, all in a safe practice network.

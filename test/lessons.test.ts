@@ -13,7 +13,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createKernel, domCodeToLinux, fetchRoutes, type Pty } from "unkernel/node";
 import { buildCheckScript, buildInstallScript, buildSetupScript, hostChecksPass, loadCourses, stripAnsi, type HostState, type Task } from "../src/lessons.ts";
-import { practiceRoutes, provisionScript } from "../src/practice-net.ts";
+import { MAN_PACKAGES, practiceRoutes, provisionScript } from "../src/practice-net.ts";
 
 const root = new URL("..", import.meta.url).pathname;
 const args: string[] = (globalThis as any).Deno?.args ?? process.argv.slice(2);
@@ -23,6 +23,10 @@ for (const dir of readdirSync(root + "lessons")) {
 }
 const want = (id: string) => !args.length || args.some((a) => id === a || id.startsWith(a.includes("/") ? a : a + "/"));
 const courses = loadCourses(files).filter((c) => c.lessons.some((l) => want(l.id)));
+// The man command installs MAN_PACKAGES, so the mirror must have them: they come in through the basics course.
+const basicsPkgs = new Set(loadCourses(files).find((c) => c.id === "basics")?.packages);
+const missingMan = MAN_PACKAGES.filter((p) => !basicsPkgs.has(p));
+if (missingMan.length) throw new Error(`lessons/basics/course.md must list the manual page packages: ${missingMan.join(" ")}`);
 const info = JSON.parse(readFileSync(root + "public/distros/alpine.json", "utf8"));
 const branch = "v" + /alpine-(\d+\.\d+)/.exec(info.image)![1];
 

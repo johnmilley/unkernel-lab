@@ -6,4 +6,4 @@ icon: palette
 packages: python3
 features: display sound
 ---
-Draw pixels straight onto the screen, read the keyboard, and make sounds, using the same Linux devices that real graphics and audio systems are built on.
+Draw pixels straight onto the screen, read the keyboard, make sounds, animate, and build a small game, using the same Linux devices real graphics and audio systems are built on.

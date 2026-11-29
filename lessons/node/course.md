@@ -6,4 +6,4 @@ icon: node
 packages: nodejs npm
 features:
 ---
-JavaScript outside the browser: running scripts with node, reading files, npm scripts and package.json, and building a small web server.
+JavaScript outside the browser: scripts, files and JSON, arrays and modules, async code and fetch, npm, a web server, and a command-line tool of your own.

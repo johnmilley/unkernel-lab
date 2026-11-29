@@ -8,21 +8,28 @@ checked automatically against the real machine.
 
 | Course | Lessons | Tasks | What students do |
 | --- | --- | --- | --- |
-| Terminal basics | 12 | 58 | navigate, read, organize and search files, pipes, permissions |
-| Power tools | 6 | 26 | nano and man, variables, shell scripts, cut/tr/sed/awk, jq, git |
-| Python | 5 | 19 | the REPL, scripts, input and decisions, files and loops, modules |
-| Node.js | 4 | 12 | node, process.argv and fs, npm and package.json, a web server |
-| Inside the operating system | 5 | 22 | processes, signals, /proc, system calls with strace, fork/exec in C |
-| Networking and servers | 5 | 20 | IP and DNS, HTTP with curl, a JSON API, sockets with nc, a website |
-| Graphics and sound | 4 | 13 | the framebuffer, drawing pixels, reading the keyboard, making sound |
+| Terminal basics | 15 | 73 | navigate, read, organize and search files, pipes, help and `man`, permissions, disk space, archives, the shell's settings |
+| Power tools | 9 | 39 | nano and man, variables, shell scripts, cut/tr/sed/awk, jq, git, redirection, regular expressions, functions and case |
+| Python | 8 | 31 | the REPL, scripts, input and decisions, files and loops, modules, lists and dicts, functions and exceptions, web APIs |
+| Node.js | 7 | 24 | node, process.argv and fs, npm, a web server, array methods and modules, async and fetch, a command-line tool |
+| Inside the operating system | 8 | 36 | processes, signals, /proc, system calls with strace, fork/exec in C, users and permissions, inodes and links, memory |
+| Networking and servers | 7 | 29 | IP and DNS, HTTP with curl, a JSON API, sockets with nc, a website, your own API with POST, netstat and curl -v |
+| Graphics and sound | 6 | 19 | the framebuffer, drawing pixels, reading the keyboard, making sound, animation, a reaction game |
 
 Besides the terminal (with tabs), the lab has an **Editor** (students type `edit FILE`),
-a **Display** (the guest's screen, keyboard and speakers), and a **Browser** that shows
-web servers students run inside their Linux machine.
+a **Display** (the guest's screen, keyboard and speakers), and a **Browser** for the lab's
+network: the practice sites (`www.lab`, `api.lab`) and web servers students run inside their
+Linux machine (`localhost:8000`), with working links, stylesheets, scripts and forms.
+
+It works on phones and tablets too: windows fill the screen, the current task shows above
+the terminal, and a row of extra keys (Tab, Ctrl, Esc, arrows, `|`, `~`) fills in what touch
+keyboards lack. The Display window gets on-screen keys. There's a light and a dark theme;
+the lab follows the device's setting until the student picks one (the sun/moon button).
 
 - **Nothing to install for students.** They open a link. Linux boots in under a second.
 - **No server to run.** The site is static files. All the computing happens on the student's device.
 - **Safe.** Each student has their own sandboxed machine. It can't reach the real internet, only a built-in **practice internet** (`www.lab`, `api.lab`, and `packages.lab` for installing software). They can `rm -rf` anything, and "Reset everything" restores it.
+- **Real manual pages.** `man ls` works (the pages install on first use); for BusyBox commands without a page, `man` shows their `--help`. Typing a command that isn't installed installs it automatically, if the lab's mirror has it.
 - **Saves work.** Files and progress are kept in the browser (IndexedDB) between visits.
 - **Easy to write lessons.** A lesson is one Markdown file.
 
@@ -39,7 +46,7 @@ Pick whichever fits your school:
 | **Any web host** (Netlify, Cloudflare Pages, school server, nginx, Apache) | a link | upload the `dist/` folder |
 | **Offline / classroom LAN** | a link like `http://192.168.1.20:8080/` | unzip `terminal-lab.zip` on one computer, run `node serve.mjs` |
 
-The site is about 75 MB, mostly the Alpine package mirror. Students download only what
+The site is about 76 MB, mostly the Alpine package mirror. Students download only what
 they use: the Linux system itself is about 10 MB, and each course's packages (Python
 about 10 MB, Node about 25 MB) download the first time the course is opened.
 
@@ -60,7 +67,7 @@ students the "On the network" address it prints.
 > `python -m http.server` does not, and opening `index.html` as a file won't work.
 > On a plain `http://` address that isn't `localhost` (a classroom LAN), browsers turn
 > off service workers, so the Browser window falls back to showing single pages
-> without their images and stylesheets. Everything else works.
+> without their images, stylesheets or working links. Everything else works.
 
 ## Developing
 
@@ -157,8 +164,10 @@ terminal and confirms every check passes. It also warns when a check passes
 
 The guest is Alpine Linux 3.24 with busybox `ash`. The student is `user` in
 `/home/user`, with passwordless `sudo`. A course's packages come from the lab's
-mirror, and `apk add` works for anything in it. The practice internet's sites are
-in `src/practice-net.ts`: plain HTTP, GET and HEAD only.
+mirror, and `apk add` works for anything in it (`public/alpine/<branch>/commands.txt`
+lists the commands it provides). The practice internet's sites are in
+`src/practice-net.ts`: plain HTTP, GET and HEAD only from the guest (the guest's network
+can't send request bodies to them); POST works against servers the students run themselves.
 
 ## How it fits together
 
@@ -169,11 +178,11 @@ in `src/practice-net.ts`: plain HTTP, GET and HEAD only.
 | `src/terminals.ts` | the Terminal window's tabs (xterm.js, one guest shell each) |
 | `src/editor.ts` | the Editor window and the guest's `edit` command (over vsock) |
 | `src/display.ts` | the Display window: `/dev/fb0`, keyboard (evdev), sound (`/dev/dsp`, ALSA) |
-| `src/preview.ts`, `public/preview-sw.js` | the Browser window: guest web servers through `vm.fetch()` and a service worker |
-| `src/practice-net.ts` | the practice internet (`packages.lab`, `api.lab`, `www.lab`) and guest setup |
+| `src/preview.ts`, `public/preview-sw.js` | the Browser window: practice sites and guest web servers, through a service worker |
+| `src/practice-net.ts` | the practice internet (`packages.lab`, `api.lab`, `www.lab`) and guest setup (`edit`, `man`, the auto-installer) |
 | `src/wm.ts` | the small window manager and Dock |
 | `src/style.css` | the look, after [unkernel.dev](https://unkernel.dev) |
-| `lessons/<course>/*.md` | the curriculum: 7 courses, 41 lessons, 170 tasks |
+| `lessons/<course>/*.md` | the curriculum: 7 courses, 60 lessons, 251 tasks |
 | `scripts/` | download the Alpine image and build the package mirror |
 | `test/lessons.test.ts`, `test/try.ts` | the headless lesson tester, and a quick way to run commands in the guest |
 | `serve.mjs` | the Range-capable static server for offline use |

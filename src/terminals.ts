@@ -5,13 +5,20 @@ import { FitAddon } from "@xterm/addon-fit";
 import type { KernelHandle, Pty } from "unkernel";
 import { stripAnsi } from "./lessons.ts";
 
-const THEME = {
+const DARK = {
 	background: "#0a0a0a", foreground: "#ededed", cursor: "#ededed", cursorAccent: "#0a0a0a",
 	selectionBackground: "#3a3a3a",
 	black: "#1a1a1a", red: "#ff6166", green: "#45d483", yellow: "#f5a524", blue: "#52a8ff", magenta: "#c98bff", cyan: "#3fcfb4", white: "#d4d4d4",
 	brightBlack: "#7d7d7d", brightRed: "#ff8a8e", brightGreen: "#6ee3a1", brightYellow: "#f8c063", brightBlue: "#7fbfff", brightMagenta: "#dcb0ff", brightCyan: "#70e0cb", brightWhite: "#ffffff",
 };
+const LIGHT = {
+	background: "#ffffff", foreground: "#1f2328", cursor: "#1f2328", cursorAccent: "#ffffff",
+	selectionBackground: "#c8d7f5",
+	black: "#1f2328", red: "#cf222e", green: "#116329", yellow: "#9a6700", blue: "#0550ae", magenta: "#8250df", cyan: "#1b7c83", white: "#6e7781",
+	brightBlack: "#57606a", brightRed: "#a40e26", brightGreen: "#1a7f37", brightYellow: "#7d4e00", brightBlue: "#0969da", brightMagenta: "#a475f9", brightCyan: "#3192aa", brightWhite: "#8c959f",
+};
 const MAX_TABS = 6;
+const fontSize = () => (innerWidth < 500 ? 12 : 13.5);
 
 export interface Tab {
 	n: number;
@@ -36,6 +43,10 @@ export class Terminals {
 	/** The student pressed Enter or Ctrl+C somewhere. */
 	onCommand = () => {};
 	private addBtn: HTMLButtonElement;
+	private theme = DARK;
+	/** The extra-keys bar's Ctrl: the next key typed is sent as Ctrl+key. */
+	ctrlArmed = false;
+	onCtrlChange = (_on: boolean) => {};
 
 	constructor() {
 		this.body = document.createElement("div");
@@ -64,7 +75,7 @@ export class Terminals {
 		const n = (this.tabs.reduce((m, t) => Math.max(m, t.n), 0)) + 1;
 		const term = new Terminal({
 			fontFamily: '"Geist Mono Variable", ui-monospace, Menlo, Consolas, monospace',
-			fontSize: 13.5, lineHeight: 1.15, cursorBlink: true, scrollback: 5000, theme: THEME,
+			fontSize: fontSize(), lineHeight: 1.15, cursorBlink: true, scrollback: 5000, theme: this.theme,
 		});
 		const fit = new FitAddon();
 		term.loadAddon(fit);
@@ -82,6 +93,11 @@ export class Terminals {
 			else this.select(tab);
 		};
 		term.onData((d) => {
+			if (this.ctrlArmed && d.length === 1) {
+				const c = d.toUpperCase().charCodeAt(0);
+				if (c >= 64 && c <= 95) d = String.fromCharCode(c - 64);
+				this.setCtrl(false);
+			}
 			void tab.sh?.write(d);
 			if (d.includes("\r") || d.includes("\x03")) this.onCommand();
 		});
@@ -153,8 +169,31 @@ export class Terminals {
 	}
 
 	focus() { this.active?.term.focus(); }
+
+	/** Send keys to the active shell as if typed (the extra-keys bar). */
+	sendKey(seq: string) {
+		const t = this.active;
+		if (!t?.sh) return;
+		if (this.ctrlArmed && seq.length === 1) {
+			const c = seq.toUpperCase().charCodeAt(0);
+			if (c >= 64 && c <= 95) seq = String.fromCharCode(c - 64);
+			this.setCtrl(false);
+		}
+		void t.sh.write(seq);
+		if (seq.includes("\r") || seq.includes("\x03")) this.onCommand();
+	}
+	setCtrl(on: boolean) { this.ctrlArmed = on; this.onCtrlChange(on); }
+
+	setTheme(light: boolean) {
+		this.theme = light ? LIGHT : DARK;
+		for (const t of this.tabs) t.term.options.theme = this.theme;
+	}
 	writeAll(s: string) { for (const t of this.tabs) t.term.write(s); }
 	fitActive() { if (this.active) this.fitTab(this.active); }
-	private fitTab(tab: Tab) { try { tab.fit.fit(); } catch { /* not laid out */ } }
+	private fitTab(tab: Tab) {
+		const size = fontSize();
+		if (tab.term.options.fontSize !== size) tab.term.options.fontSize = size;
+		try { tab.fit.fit(); } catch { /* not laid out */ }
+	}
 	clearOutput() { this.raw = ""; }
 }

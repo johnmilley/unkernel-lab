@@ -76,4 +76,4 @@ solution: wait: 800
 solution: type: q
 ```
 
-Not every command has a manual page installed here. For those, try `COMMAND --help`.
+Sections matter: `man 1 printf` is the shell command, and `man 3 printf` is the C function with the same name. For BusyBox commands with no page of their own, `man` shows their `--help` instead.

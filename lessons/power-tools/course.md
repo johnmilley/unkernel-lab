@@ -6,4 +6,4 @@ icon: wrench
 packages: nano jq jq-doc git mandoc man-pages
 features:
 ---
-The tools people use every day: editing files with nano, shell scripts with variables and loops, text processing with grep, sed and awk, JSON with jq, and version control with git.
+The tools people use every day: nano and man, shell scripts with variables, loops and functions, redirection, regular expressions, sed and awk, JSON with jq, and git.

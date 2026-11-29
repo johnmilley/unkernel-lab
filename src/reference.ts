@@ -25,21 +25,40 @@ export const REFERENCE: Array<[string, Array<[string, string]>]> = [
 	["Searching", [
 		["grep TEXT FILE", "Lines containing TEXT (<code>-c</code> counts, <code>-r</code> searches directories)"],
 		["find DIR -name PAT", "Find files by name"],
+		["grep -E 'PATTERN' FILE", "Search with a regular expression (<code>-o</code>: only the match)"],
 	]],
 	["Combining", [
 		["CMD > FILE", "Save output to a file (replaces it)"],
 		["CMD >> FILE", "Add output to the end of a file"],
 		["CMD1 | CMD2", "Send CMD1's output into CMD2"],
 		["sort / uniq", "Sort lines / drop repeated lines (<code>-c</code> counts)"],
+		["CMD 2> FILE", "Save the errors to a file (<code>2>&1</code>: errors go with the output)"],
+		["CMD 2>/dev/null", "Throw the errors away"],
+		["CMD | tee FILE", "Save output to a file and pass it on"],
 	]],
 	["Wildcards", [
 		["*", "Any characters: <code>*.txt</code>"],
 		["?", "Exactly one character: <code>file?.txt</code>"],
 	]],
+	["Space and archives", [
+		["ls -lh", "Sizes people can read (<code>K</code>, <code>M</code>, <code>G</code>)"],
+		["du -sh *", "How much space each thing here uses"],
+		["df -h", "How full the disks are"],
+		["tar -czf A.tar.gz DIR", "Pack DIR into an archive (<code>-t</code> lists, <code>-x</code> unpacks)"],
+		["gzip FILE / gunzip FILE.gz", "Compress / uncompress one file"],
+	]],
+	["Your shell", [
+		["echo $PATH", "Where the shell looks for programs"],
+		["which CMD", "Where a program lives"],
+		["alias ll='ls -l'", "A shortcut (put it in <code>~/.profile</code> to keep it)"],
+	]],
 	["Permissions and scripts", [
 		["ls -l", "See permissions: <code>r</code> read, <code>w</code> write, <code>x</code> execute"],
 		["chmod +x FILE", "Make a file executable"],
 		["./FILE", "Run a program in this directory"],
+		["chmod 640 FILE", "Permissions as a number: r=4, w=2, x=1, for owner, group, others"],
+		["id / sudo CMD", "Who you are / run one command as root"],
+		["ln FILE NAME / ln -s", "A second name for a file / a symbolic link"],
 	]],
 	["Editing and running", [
 		["edit FILE", "Open FILE in the lab's Editor window (<kbd>Ctrl</kbd>+<kbd>S</kbd> saves)"],
@@ -51,6 +70,7 @@ export const REFERENCE: Array<[string, Array<[string, string]>]> = [
 	]],
 	["Processes", [
 		["ps -ef", "List every process"],
+		["free -m", "Memory in MB"],
 		["CMD &", "Run in the background; <code>jobs</code> lists them"],
 		["kill PID", "Ask a process to end (<code>kill -9</code> forces it)"],
 		["Ctrl+Z / fg", "Pause the running program / bring it back"],
@@ -58,8 +78,10 @@ export const REFERENCE: Array<[string, Array<[string, string]>]> = [
 	["Network", [
 		["ip addr", "Your network addresses"],
 		["curl URL", "Fetch a URL (<code>-i</code> headers, <code>-o FILE</code> save)"],
+		["curl -d DATA URL", "Send DATA with POST (<code>-v</code> shows the whole conversation)"],
+		["netstat -tln", "Ports that programs listen on (<code>sudo netstat -tlnp</code>: which program)"],
 		["nc -l -p PORT", "Listen on a port; <code>nc HOST PORT</code> connects"],
-		["python3 -m http.server 8000", "Serve this folder as a website (see it in the Browser window)"],
+		["python3 -m http.server 8000", "Serve this folder as a website (open <code>localhost:8000</code> in the Browser window)"],
 	]],
 	["git", [
 		["git init", "Start a repository here"],

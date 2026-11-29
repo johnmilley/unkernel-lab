@@ -249,5 +249,5 @@ export function loadCourses(files: Record<string, string>): Course[] {
 export function buildInstallScript(c: Course): string {
 	if (!c.packages.length) return "true\n";
 	const pk = c.packages.join(" ");
-	return `apk info -e ${pk} >/dev/null 2>&1 && [ "$(apk info -e ${pk} | wc -l)" -eq ${c.packages.length} ] && exit 0\napk add -q --no-progress ${pk}\n`;
+	return `apk info -e ${pk} >/dev/null 2>&1 && [ "$(apk info -e ${pk} | wc -l)" -eq ${c.packages.length} ] && exit 0\napk add -q --no-progress --wait 600 ${pk}\n`;
 }

@@ -98,6 +98,9 @@ export function practiceRoutes(packages: FetchRoute): Record<string, FetchRoute>
 export function provisionScript(branch: string): string {
 	return `set -e
 printf 'http://packages.lab/alpine/${branch}/main\\nhttp://packages.lab/alpine/${branch}/community\\n' > /etc/apk/repositories
+# Queue for apk's lock instead of failing: the page installs a course's packages
+# while the student may already be typing (the shell auto-installs unknown commands).
+grep -qx 'wait 300' /etc/apk/config 2>/dev/null || echo 'wait 300' >> /etc/apk/config
 cat > /usr/local/bin/edit <<'EOF'
 #!/bin/sh
 # edit FILE: open FILE in the lab's Editor window.

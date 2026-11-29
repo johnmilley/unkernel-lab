@@ -1,0 +1,32 @@
+{
+  "name": "terminal-lab",
+  "version": "0.1.0",
+  "description": "Learn the basics of the Linux terminal on a real Linux computer running in the browser (unkernel).",
+  "scripts": {
+    "predev": "npm run fetch",
+    "dev": "vite",
+    "prebuild": "npm run fetch",
+    "build": "vite build && cp serve.mjs dist/ && cp OFFLINE.txt dist/README.txt",
+    "package": "npm run build && rm -f terminal-lab.zip && cd dist && zip -qr ../terminal-lab.zip . && cd .. && echo 'wrote terminal-lab.zip'",
+    "serve": "node serve.mjs",
+    "typecheck": "tsc -p .",
+    "test": "deno run -A test/lessons.test.ts",
+    "fetch": "node scripts/fetch-distro.mjs && node scripts/fetch-packages.mjs",
+    "try": "deno run -A test/try.ts"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "marked": "^18.3.0",
+    "unkernel": "0.2.0-261128-df6d726"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  },
+  "private": true,
+  "type": "module"
+}

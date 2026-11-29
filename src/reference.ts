@@ -1,0 +1,80 @@
+// The Command reference window: [section, [[command, explanation (HTML)], ...]].
+export const REFERENCE: Array<[string, Array<[string, string]>]> = [
+	["Getting around", [
+		["pwd", "Print the directory you're in"],
+		["ls", "List files (<code>-a</code> shows hidden ones, <code>-l</code> shows details)"],
+		["cd DIR", "Change into a directory"],
+		["cd ..", "Go up one level"],
+		["cd", "Go back to your home directory (<code>~</code>)"],
+	]],
+	["Reading files", [
+		["cat FILE", "Print a whole file"],
+		["head FILE", "First 10 lines (<code>-n 5</code> for 5)"],
+		["tail FILE", "Last 10 lines"],
+		["less FILE", "Scroll through a file (<kbd>q</kbd> quits)"],
+		["wc -l FILE", "Count lines"],
+	]],
+	["Making and changing", [
+		["mkdir DIR", "Make a directory (<code>-p</code> makes parents too)"],
+		["touch FILE", "Make an empty file"],
+		["cp FROM TO", "Copy a file"],
+		["mv FROM TO", "Move or rename"],
+		["rm FILE", "Delete a file (<b>permanently</b>)"],
+		["rm -r DIR", "Delete a directory and everything in it"],
+	]],
+	["Searching", [
+		["grep TEXT FILE", "Lines containing TEXT (<code>-c</code> counts, <code>-r</code> searches directories)"],
+		["find DIR -name PAT", "Find files by name"],
+	]],
+	["Combining", [
+		["CMD > FILE", "Save output to a file (replaces it)"],
+		["CMD >> FILE", "Add output to the end of a file"],
+		["CMD1 | CMD2", "Send CMD1's output into CMD2"],
+		["sort / uniq", "Sort lines / drop repeated lines (<code>-c</code> counts)"],
+	]],
+	["Wildcards", [
+		["*", "Any characters: <code>*.txt</code>"],
+		["?", "Exactly one character: <code>file?.txt</code>"],
+	]],
+	["Permissions and scripts", [
+		["ls -l", "See permissions: <code>r</code> read, <code>w</code> write, <code>x</code> execute"],
+		["chmod +x FILE", "Make a file executable"],
+		["./FILE", "Run a program in this directory"],
+	]],
+	["Editing and running", [
+		["edit FILE", "Open FILE in the lab's Editor window (<kbd>Ctrl</kbd>+<kbd>S</kbd> saves)"],
+		["nano FILE", "Edit in the terminal (<kbd>Ctrl</kbd>+<kbd>O</kbd> saves, <kbd>Ctrl</kbd>+<kbd>X</kbd> exits)"],
+		["python3 FILE", "Run a Python program (<code>python3</code> alone: the interpreter)"],
+		["node FILE", "Run a JavaScript program"],
+		["tcc -o PROG FILE.c", "Compile a C program, then run it with <code>./PROG</code>"],
+		["man CMD", "Read a command's manual (<kbd>q</kbd> quits)"],
+	]],
+	["Processes", [
+		["ps -ef", "List every process"],
+		["CMD &", "Run in the background; <code>jobs</code> lists them"],
+		["kill PID", "Ask a process to end (<code>kill -9</code> forces it)"],
+		["Ctrl+Z / fg", "Pause the running program / bring it back"],
+	]],
+	["Network", [
+		["ip addr", "Your network addresses"],
+		["curl URL", "Fetch a URL (<code>-i</code> headers, <code>-o FILE</code> save)"],
+		["nc -l -p PORT", "Listen on a port; <code>nc HOST PORT</code> connects"],
+		["python3 -m http.server 8000", "Serve this folder as a website (see it in the Browser window)"],
+	]],
+	["git", [
+		["git init", "Start a repository here"],
+		["git status / git diff", "What changed"],
+		["git add FILES", "Pick changes for the next commit"],
+		["git commit -m MSG", "Save a snapshot"],
+		["git log --oneline", "The history"],
+		["git restore FILE", "Get a file back from the last commit"],
+	]],
+	["Keys", [
+		["Tab", "Complete a name"],
+		["↑ / ↓", "Previous / next command"],
+		["Ctrl+C", "Stop the running program"],
+		["Ctrl+L", "Clear the screen"],
+		["Ctrl+A / Ctrl+E", "Jump to start / end of line"],
+		["CMD --help", "Short manual for a command"],
+	]],
+];

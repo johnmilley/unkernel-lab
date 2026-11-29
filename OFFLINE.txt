@@ -1,0 +1,26 @@
+TERMINAL LAB: running it without the internet
+=============================================
+
+This folder is the whole lab. Linux runs inside each student's browser, so this
+computer only hands out the files and does no other work.
+
+1. Install Node.js (version 18 or newer) from https://nodejs.org if this
+   computer doesn't have it.
+2. Open a terminal in this folder and run:
+
+       node serve.mjs
+
+3. It prints one or more addresses. Students on the same network open the
+   "On the network" address in Chrome or Edge (137+), Firefox (153+), or
+   Safari (27+). On this computer, use http://localhost:8080/
+
+Options:  node serve.mjs --port 3000
+
+Opening index.html by double-clicking it will NOT work: browsers need the
+files to come from a web server. Any web server works as long as it supports
+HTTP Range requests (nginx, Apache, Caddy, IIS, GitHub Pages and Netlify all
+do). Python's "python -m http.server" does NOT support them.
+
+Each student's files and progress are saved in their own browser. To start
+over, open the Progress window (the bar-chart icon in the Dock) and choose
+"Reset everything".
